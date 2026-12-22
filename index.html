@@ -67,6 +67,17 @@
   .manbox.off { opacity:.45; }
   #manRange { width:160px; } #manCopies { width:70px; }
   #aRange { width:160px; } #aCopies { width:70px; }
+  .cmdrow { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:6px 0; }
+  #fCmd { flex:1; min-width:280px; font-family:Consolas, Menlo, monospace; font-size:13px; background:#f4f6fb; }
+  #fPath { width:180px; }
+  #fPaste { min-height:90px; width:100%; box-sizing:border-box; font-family:Consolas, Menlo, monospace; font-size:13px; }
+  .fsum { font-size:17px; font-weight:700; margin:12px 0 6px; }
+  .fsum .ok { color:#137333; } .fsum .no { color:#b3261e; }
+  .fchips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .fchip { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:8px; font-weight:700; font-size:14px; border:2px solid; }
+  .fchip.in { background:#e6f4ea; border-color:#1e8e3e; color:#0d652d; }
+  .fchip.out { background:#fce8e6; border-color:#d93025; color:#a50e0e; }
+  .fchip small { font-weight:600; opacity:.8; }
   .agrid { display:grid; grid-template-columns:24px repeat(3, minmax(90px, 150px)); gap:4px; margin:8px 0; }
   .agrid .ax { font-size:12px; color:#6b7385; text-align:center; align-self:center; }
   .acell { height:30px; padding:0 4px; border:1.5px solid #b9c0d0; border-radius:6px; background:#fff; color:#fff; font-size:11px; font-weight:700; grid-row:auto; overflow:hidden; white-space:nowrap; }
@@ -253,6 +264,19 @@
       <div class="hint" id="installHint" hidden>To print directly without a PDF, install this page as an app: <button id="installBtn" class="btn2" style="grid-row:auto;padding:5px 10px">Install as app</button></div>
     </div>
     <div id="scanMsg"></div>
+  </div>
+
+  <div class="card panel" id="folderCard" data-panel="scan">
+    <h2>4. Check the cases folder</h2>
+    <p class="hint" style="margin:0">After printing, see which OP numbers already have a file in the cases folder. Only the file names are used: no file is opened, and nothing leaves your browser.</p>
+    <div class="step">a. Copy this command and run it in PowerShell</div>
+    <div class="row"><div><label class="f" for="fPath">Folder</label><input id="fPath" type="text" spellcheck="false"></div></div>
+    <div class="cmdrow"><input id="fCmd" type="text" readonly aria-label="PowerShell command"><button id="fCopy" type="button" style="grid-row:auto">Copy command</button></div>
+    <div class="hint" id="fCopyMsg">It copies the folder's file names to the clipboard.</div>
+    <div class="step">b. Paste the result here</div>
+    <textarea id="fPaste" spellcheck="false" placeholder="op26-2250.pdf&#10;op26-2251.pdf&#10;…"></textarea>
+    <div id="fWhich" class="hint"></div>
+    <div id="fResult"></div>
   </div>
 
   <details class="card">
@@ -587,9 +611,56 @@ refresh();
   q('#manList').addEventListener('focus', () => { q('input[name=manMode][value=list]').checked = true; manualMode(); });
   q('#manRange').addEventListener('focus', () => { q('input[name=manMode][value=range]').checked = true; manualMode(); });
   q('#manCopies').addEventListener('focus', () => { q('input[name=manMode][value=range]').checked = true; manualMode(); });
+  // ---- step 4: which OP numbers already have a file in the cases folder ----
+  let lastPrinted = null;
+  try { lastPrinted = JSON.parse(localStorage.getItem('opl-scan-lastprinted') || 'null'); } catch (e) {}
+  q('#fPath').value = `G:\\OP${yy} Cases`;
+  const fCmd = () => { q('#fCmd').value = `Get-ChildItem "${q('#fPath').value.trim()}" -Name | Set-Clipboard`; };
+  fCmd();
+  q('#fPath').addEventListener('input', fCmd);
+  q('#fCopy').addEventListener('click', async () => {
+    const box = q('#fCmd');
+    try { await navigator.clipboard.writeText(box.value); q('#fCopyMsg').textContent = 'Copied. Paste it into PowerShell and press Enter, then paste the result below.'; }
+    catch (e) { box.focus(); box.select(); q('#fCopyMsg').textContent = 'Press Ctrl + C to copy the selected command.'; }
+  });
+  const opKey = t => { const m = String(t).match(/op\s*(\d{2})\s*-\s*0*(\d+)/i); return m ? `OP${m[1]}-${m[2]}` : null; };
+  function folderRender() {
+    if (mode !== 'scan') return;
+    const cur = entries().filter(x => x.label).map(x => x.label);
+    const useCur = cur.length > 0, labels = useCur ? cur : (lastPrinted ? lastPrinted.labels : []);
+    const wh = q('#fWhich'), res = q('#fResult'); res.innerHTML = '';
+    if (!labels.length) { wh.textContent = 'Print stickers from the Scan sheet first (or paste the Scan sheet above), then paste the folder list.'; return; }
+    const nu = new Set(labels.map(opKey)).size;
+    wh.textContent = useCur ? `Checking the ${nu} OP numbers pasted above.`
+      : `Checking the ${nu} OP numbers from the last print (${new Date(lastPrinted.when).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}).`;
+    const files = new Set(q('#fPaste').value.split(/\r?\n/).map(opKey).filter(Boolean));
+    if (!files.size) return;
+    const seen = new Map();
+    for (const l of labels) { const k = opKey(l); if (k) seen.set(k, (seen.get(k) || 0) + 1); }
+    const keys = [...seen.keys()], inF = keys.filter(k => files.has(k)), outF = keys.filter(k => !files.has(k));
+    const sum = document.createElement('div'); sum.className = 'fsum';
+    const a = document.createElement('span'); a.className = 'ok'; a.textContent = `✓ ${inF.length} in the folder`;
+    const b = document.createElement('span'); b.className = 'no'; b.textContent = `✗ ${outF.length} not in the folder`;
+    sum.append(a, '   ', b); res.appendChild(sum);
+    const chips = document.createElement('div'); chips.className = 'fchips';
+    for (const k of keys) {
+      const c = document.createElement('span'), yes = files.has(k); c.className = 'fchip ' + (yes ? 'in' : 'out');
+      c.textContent = (yes ? '✓ ' : '✗ ') + k;
+      if (seen.get(k) > 1) { const sm = document.createElement('small'); sm.textContent = `×${seen.get(k)}`; c.appendChild(sm); }
+      c.title = yes ? 'A file for this OP number is in the folder' : 'No file for this OP number in the folder';
+      chips.appendChild(c);
+    }
+    res.appendChild(chips);
+    const h = document.createElement('div'); h.className = 'hint'; h.textContent = `${files.size} OP numbers found in the pasted folder list.`; res.appendChild(h);
+  }
+  q('#fPaste').addEventListener('input', folderRender);
   function clearInput() {
     if (mode === 'manual') { q('#manList').value = ''; q('#manRange').value = ''; q('#manCopies').value = 1; q('#manFrom').value = ''; q('#manSheets').value = 1; q('#manFillCopies').value = 1; }
-    else { rows = []; wbRows = null; q('#scanPaste').value = ''; q('#colWrap').hidden = true; }
+    else {
+      lastPrinted = { labels: entries().filter(x => x.label).map(x => x.label), when: new Date().toISOString() };
+      try { localStorage.setItem('opl-scan-lastprinted', JSON.stringify(lastPrinted)); } catch (e) {}
+      rows = []; wbRows = null; q('#scanPaste').value = ''; q('#colWrap').hidden = true;
+    }
   }
   setTimeout(() => { let t = 'scan'; try { t = localStorage.getItem('opl-tab') || 'scan'; } catch (e) {} showTab(['scan', 'manual', 'acupath'].includes(t) ? t : 'scan'); }, 0);
 
@@ -668,6 +739,7 @@ refresh();
     g.innerHTML = h;
     q('#scanGo').disabled = !labels;
     q('#confirm').hidden = true;
+    folderRender();
   }
   q('#grid').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; start = seqOf(+b.dataset.i); render(); });
   q('#newSheet').addEventListener('click', e => { e.preventDefault(); start = 0; render(); });
