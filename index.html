@@ -172,7 +172,7 @@
     <input id="nums" type="text" value="2525-2580" autocomplete="off" spellcheck="false">
     <div class="hint" id="info">A range like <b>2525-2580</b>, or several separated by commas: <b>2525-2540, 2550</b></div>
     <div class="row" style="margin-top:14px">
-      <div><label class="f" for="prefix">Prefix</label><input id="prefix" type="text" value="OP26-"></div>
+      <div><label class="f" for="prefix">Prefix</label><input id="prefix" type="text" value="OP26-"><script>document.getElementById('prefix').value = 'OP' + String(new Date().getFullYear()).slice(-2) + '-';</script></div>
     </div>
   </div>
 
@@ -401,7 +401,7 @@
 
   // kind: 'combined' | 'numbers' | 'round'
   function build(TPL, kind, numbers, opts = {}) {
-    const prefix = opts.prefix ?? 'OP26-';
+    const prefix = opts.prefix ?? ('OP' + String(new Date().getFullYear()).slice(-2) + '-');
     const labels = numbers.map(n => prefix + n);
     if (kind === 'combined') return { bytes: packDocx(TPL.pkgAcu, requisitionDoc(TPL.acu, labels, true)), pages: Math.ceil(labels.length / 30), perPage: 30 };
     if (kind === 'numbers') return { bytes: packDocx(TPL.pkgReq, requisitionDoc(TPL.req, labels, false)), pages: Math.ceil(labels.length / 30), perPage: 30 };
@@ -910,7 +910,7 @@ refresh();
     const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d');
     x.fillStyle = '#1f3fa6'; x.beginPath(); x.roundRect ? x.roundRect(0, 0, 256, 256, 48) : x.rect(0, 0, 256, 256); x.fill();
     x.fillStyle = '#fff'; x.beginPath(); x.arc(128, 128, 92, 0, Math.PI * 2); x.fill();
-    x.fillStyle = '#000'; x.textAlign = 'center'; x.font = '700 40px Arial'; x.fillText('OP26-', 128, 120); x.fillText('4383', 128, 166);
+    x.fillStyle = '#000'; x.textAlign = 'center'; x.font = '700 40px Arial'; x.fillText('OP' + String(new Date().getFullYear()).slice(-2) + '-', 128, 120); x.fillText('4383', 128, 166);
     return cv.toDataURL('image/png');
   }
   (async () => {
