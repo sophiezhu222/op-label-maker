@@ -233,11 +233,7 @@
 
     <div class="step">1. Add the Scan sheet's OP numbers</div>
     <textarea id="scanPaste" spellcheck="false" placeholder="On the Scan sheet, select the Scan Code and OP# columns (header included) down to the last case, copy, and paste here. Blank rows leave a blank sticker; Not found rows are skipped."></textarea>
-    <div class="row" style="margin-top:8px">
-      <div><label class="f" for="scanFile">…or upload the workbook (.xlsx)</label><input id="scanFile" type="file" accept=".xlsx,.xlsm,.xls"></div>
-      <div id="colWrap" hidden><label class="f" for="scanCol">Column</label><select id="scanCol"></select></div>
-    </div>
-    <div class="hint">Uploading reads the last sheet (Scan) in your browser only; nothing is sent anywhere. Rows marked <b>Not found</b> are dropped. Numbers already written as OP27-… keep their own year.</div>
+    <div hidden><input id="scanFile" type="file" accept=".xlsx"><div id="colWrap"><select id="scanCol"></select></div></div>
   </div>
 
   <div class="card panel" id="roundOut" data-panel="scan manual">
