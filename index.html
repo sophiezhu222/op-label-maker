@@ -129,17 +129,17 @@
     </div>
     <div class="manbox" id="aBoxList">
       <label class="f" for="aList">OP numbers, separated by commas</label>
-      <input id="aList" type="text" autocomplete="off" spellcheck="false" placeholder="768   or   768, 770, OP27-12">
+      <input id="aList" type="text" autocomplete="off" spellcheck="false">
     </div>
     <div class="manbox off" id="aBoxRange">
       <div class="row">
-        <div><label class="f" for="aRange">Range</label><input id="aRange" type="text" autocomplete="off" spellcheck="false" placeholder="2525-2580"></div>
+        <div><label class="f" for="aRange">Range</label><input id="aRange" type="text" autocomplete="off" spellcheck="false"></div>
         <div><label class="f" for="aCopies">Labels of each</label><input id="aCopies" type="number" value="1" min="1" max="20" step="1"></div>
       </div>
     </div>
     <div class="manbox off" id="aBoxFill">
       <div class="row">
-        <div><label class="f" for="aFrom">Start at number</label><input id="aFrom" type="text" autocomplete="off" spellcheck="false" placeholder="2525" style="width:120px"></div>
+        <div><label class="f" for="aFrom">Start at number</label><input id="aFrom" type="text" autocomplete="off" spellcheck="false" style="width:120px"></div>
         <div><label class="f" for="aSheets">Sheets</label><input id="aSheets" type="number" value="1" min="1" max="10" step="1" style="width:70px"></div>
         <div><label class="f" for="aFillCopies">Labels of each</label><input id="aFillCopies" type="number" value="1" min="1" max="20" step="1" style="width:70px"></div>
       </div>
@@ -207,19 +207,19 @@
     </div>
     <div class="manbox" id="boxList">
       <label class="f" for="manList">OP numbers, separated by commas</label>
-      <input id="manList" type="text" autocomplete="off" spellcheck="false" placeholder="4383   or   4383, 4385, 4390">
+      <input id="manList" type="text" autocomplete="off" spellcheck="false">
       <div class="hint">One sticker for each number, in the order typed. A number typed twice gets two stickers. OP27-12 style keeps its own year.</div>
     </div>
     <div class="manbox off" id="boxRange">
       <div class="row">
-        <div><label class="f" for="manRange">Range</label><input id="manRange" type="text" autocomplete="off" spellcheck="false" placeholder="1-50"></div>
+        <div><label class="f" for="manRange">Range</label><input id="manRange" type="text" autocomplete="off" spellcheck="false"></div>
         <div><label class="f" for="manCopies">Stickers of each</label><input id="manCopies" type="number" value="1" min="1" max="20" step="1"></div>
       </div>
       <div class="hint">For example <b>1-50</b> with <b>2</b> of each gives 1, 1, 2, 2, 3, 3 … 50, 50 (100 stickers).</div>
     </div>
     <div class="manbox off" id="boxFill">
       <div class="row">
-        <div><label class="f" for="manFrom">Start at number</label><input id="manFrom" type="text" autocomplete="off" spellcheck="false" placeholder="2525" style="width:120px"></div>
+        <div><label class="f" for="manFrom">Start at number</label><input id="manFrom" type="text" autocomplete="off" spellcheck="false" style="width:120px"></div>
         <div><label class="f" for="manSheets">Sheets</label><input id="manSheets" type="number" value="1" min="1" max="10" step="1" style="width:70px"></div>
         <div><label class="f" for="manFillCopies">Stickers of each</label><input id="manFillCopies" type="number" value="1" min="1" max="20" step="1" style="width:70px"></div>
       </div>
@@ -232,7 +232,7 @@
     <p class="hint" style="margin:0">One sticker per row of the Scan sheet, in order, filling the label sheet left to right, row by row. A blank row leaves a blank sticker. Nothing is made until you press <b>Preview &amp; print</b>, check the preview and confirm where to start.</p>
 
     <div class="step">1. Add the Scan sheet's OP numbers</div>
-    <textarea id="scanPaste" spellcheck="false" placeholder="On the Scan sheet, select the Scan Code and OP# columns (header included) down to the last case, copy, and paste here. Blank rows leave a blank sticker; Not found rows are skipped."></textarea>
+    <textarea id="scanPaste" spellcheck="false"></textarea>
     <div hidden><input id="scanFile" type="file" accept=".xlsx"><div id="colWrap"><select id="scanCol"></select></div></div>
   </div>
 
@@ -270,7 +270,7 @@
     <div class="cmdrow"><input id="fCmd" type="text" readonly aria-label="PowerShell command"><button id="fCopy" type="button" style="grid-row:auto">Copy command</button></div>
     <div class="hint" id="fCopyMsg">It copies the folder's file names to the clipboard.</div>
     <div class="step">b. Paste the result here</div>
-    <textarea id="fPaste" spellcheck="false" placeholder="op26-2250.pdf&#10;op26-2251.pdf&#10;…"></textarea>
+    <textarea id="fPaste" spellcheck="false"></textarea>
     <div id="fWhich" class="hint"></div>
     <div id="fResult"></div>
   </div>
