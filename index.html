@@ -66,6 +66,23 @@
   .manbox { border:1px solid #d5dae6; border-radius:8px; padding:12px 14px; margin-top:10px; }
   .manbox.off { opacity:.45; }
   #manRange { width:160px; } #manCopies { width:70px; }
+  #aRange { width:160px; } #aCopies { width:70px; }
+  .agrid { display:grid; grid-template-columns:24px repeat(3, minmax(90px, 150px)); gap:4px; margin:8px 0; }
+  .agrid .ax { font-size:12px; color:#6b7385; text-align:center; align-self:center; }
+  .acell { height:30px; padding:0 4px; border:1.5px solid #b9c0d0; border-radius:6px; background:#fff; color:#fff; font-size:11px; font-weight:700; grid-row:auto; overflow:hidden; white-space:nowrap; }
+  .acell.used { background:#c9ced9; border-color:#c9ced9; }
+  .acell.lab { background:#1f3fa6; border-color:#1f3fa6; }
+  .acell.start { outline:3px solid #e0a100; outline-offset:1px; }
+  .asheet { position:relative; width:8.5in; height:11in; background:#fff; overflow:hidden; }
+  .al { position:absolute; width:2.625in; height:1in; font-family:Arial, Helvetica, sans-serif; color:#000; }
+  .al img { position:absolute; height:auto; }
+  .al span { position:absolute; white-space:nowrap; line-height:1; }
+  .al .op { font-weight:700; }
+  .apg { position:relative; width:calc(8.5in * .5); height:calc(11in * .5); border:1px solid #c3c9d6; margin:10px 0; overflow:hidden; background:#fff; }
+  .apg .asheet { transform:scale(.5); transform-origin:0 0; }
+  .apg .cap { position:absolute; left:6px; top:3px; font-size:11px; color:#6b7385; z-index:2; }
+  .apg .al { border-radius:8px; outline:1px dashed #c3c9d6; }
+  .apg .aused { background:#e3e6ee; outline:none; }
   @media print {
     @page { size: 8.5in 11in; margin: 0; }
     html, body { margin:0 !important; padding:0 !important; background:#fff !important; }
@@ -73,6 +90,8 @@
     #printArea { display:block !important; }
     .psheet { position:relative; width:8.5in; height:11in; overflow:hidden; page-break-after:always; break-after:page; }
     .psheet:last-child { page-break-after:auto; break-after:auto; }
+    #printArea .asheet { page-break-after:always; break-after:page; }
+    #printArea .asheet:last-child { page-break-after:auto; break-after:auto; }
     .psheet b { position:absolute; width:0.5in; height:0.5in; display:flex; align-items:center; justify-content:center; text-align:center; font-family:Arial, Helvetica, sans-serif; font-weight:700; line-height:1.12; color:#000; }
   }
 </style>
@@ -88,9 +107,47 @@
     <button type="button" role="tab" data-tab="acupath" aria-selected="false">AcuPath labels</button>
   </div>
 
-  <div class="panel" data-panel="acupath" hidden>
+  <div class="card panel" id="acu" data-panel="acupath" hidden>
+    <h2>AcuPath labels (Avery 5160)</h2>
+    <p class="hint" style="margin:0">30 labels per sheet, 1" &times; 2&#8541;", filled down each column like your current sheets. Each label has the Acupath logo, the OP number, the lab name and account number, and a QR code holding just the case number (OP27-768 &rarr; 768).</p>
+    <div class="step">1. Which labels</div>
+    <div class="mode">
+      <label><input type="radio" name="aMode" value="list" checked> Single or list</label>
+      <label><input type="radio" name="aMode" value="range"> Range</label>
+    </div>
+    <div class="manbox" id="aBoxList">
+      <label class="f" for="aList">OP numbers, separated by commas</label>
+      <input id="aList" type="text" autocomplete="off" spellcheck="false" placeholder="768   or   768, 770, OP27-12">
+    </div>
+    <div class="manbox off" id="aBoxRange">
+      <div class="row">
+        <div><label class="f" for="aRange">Range</label><input id="aRange" type="text" autocomplete="off" spellcheck="false" placeholder="2525-2580"></div>
+        <div><label class="f" for="aCopies">Labels of each</label><input id="aCopies" type="number" value="1" min="1" max="20" step="1"></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:8px"><div><label class="f" for="aPrefix">Prefix for plain numbers</label><input id="aPrefix" type="text" style="width:100px"></div></div>
+    <div id="aInfo" class="hint"></div>
+
+    <div class="step">2. Where to start on the label sheet</div>
+    <div id="aNextInfo"></div>
+    <div class="agrid" id="aGrid" aria-label="Label sheet, 10 rows of 3 labels"></div>
+    <div class="legend"><span style="--c:#c9ced9">already used</span><span style="--c:#1f3fa6">this print</span><span style="--c:#fff">free</span></div>
+    <div class="hint">Click any label to start there instead. <a href="#" id="aNewSheet">Start a fresh sheet (row 1, column 1)</a></div>
+
+    <div class="step">3. Create</div>
+    <div class="btns"><button id="aGo" style="grid-row:auto">Preview &amp; print…</button></div>
+    <div id="aConfirm" hidden>
+      <p id="aConfirmText"></p>
+      <div id="aPreview"></div>
+      <div class="btns"><button id="aPrint" style="grid-row:auto" hidden>Looks right: Print</button><button id="aPdf" style="grid-row:auto">Looks right: PDF to print</button><button id="aNo" class="btn2" style="grid-row:auto">Change start</button></div>
+      <div class="hint" id="aPrintHint">The PDF opens in your browser's PDF viewer: press Ctrl + P and print at <b>Actual size / 100%</b>, not "Fit to page".</div>
+    </div>
+    <div id="aMsg"></div>
+  </div>
+
+  <details class="card panel" data-panel="acupath" hidden>
+  <summary>Older Word downloads (no QR code)</summary>
   <div class="card">
-    <p class="hint" style="margin:0 0 10px">The AcuPath labels tab will be set up to your instructions. For now it has the earlier requisition-label downloads.</p>
     <label class="f" for="nums">OP numbers</label>
     <input id="nums" type="text" value="2525-2580" autocomplete="off" spellcheck="false">
     <div class="hint" id="info">A range like <b>2525-2580</b>, or several separated by commas: <b>2525-2540, 2550</b></div>
@@ -117,7 +174,7 @@
         Text size <input id="pt" type="number" value="6.5" min="4" max="10" step="0.5"> pt</p>
     </div>
   </div>
-  </div>
+  </details>
 
   <div class="card panel" data-panel="manual" hidden>
     <h2>Round labels: single or range</h2>
@@ -462,6 +519,7 @@ refresh();
     document.querySelectorAll('.tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
     document.querySelectorAll('.panel').forEach(p => { p.hidden = !p.dataset.panel.split(' ').includes(t); });
     if (t === 'scan' || t === 'manual') { mode = t; render(); }
+    if (t === 'acupath' && window.__acuRender) window.__acuRender();
     try { localStorage.setItem('opl-tab', t); } catch (e) {}
   }
   document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
@@ -749,6 +807,319 @@ refresh();
     } catch (e) { desk = null; }
   })();
   q('#scanOk').addEventListener('click', () => deliver('docx'));
+  render();
+}
+</script>
+<script>
+// Minimal QR encoder: numeric mode, version 1, error correction M (up to 34 digits). Returns 21x21 boolean matrix.
+const QR = (() => {
+  const N = 21, DATA_CW = 16, EC_CW = 10;
+  const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11d); z ^= ((y >>> i) & 1) * x; } return z & 255; };
+  function rsDivisor(deg) {
+    const r = new Array(deg).fill(0); r[deg - 1] = 1; let root = 1;
+    for (let i = 0; i < deg; i++) { for (let j = 0; j < deg; j++) { r[j] = mul(r[j], root); if (j + 1 < deg) r[j] ^= r[j + 1]; } root = mul(root, 2); }
+    return r;
+  }
+  function rsRem(data, div) {
+    const r = new Array(div.length).fill(0);
+    for (const b of data) { const f = b ^ r.shift(); r.push(0); div.forEach((c, i) => { r[i] ^= mul(c, f); }); }
+    return r;
+  }
+  function encode(digits) {
+    digits = String(digits);
+    if (!/^\d{1,34}$/.test(digits)) throw new Error('QR: digits only, 1-34');
+    const bits = []; const put = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >>> i) & 1); };
+    put(1, 4); put(digits.length, 10);
+    for (let i = 0; i < digits.length; i += 3) { const g = digits.substr(i, 3); put(+g, g.length * 3 + 1); }
+    const cap = DATA_CW * 8;
+    put(0, Math.min(4, cap - bits.length));
+    while (bits.length % 8) bits.push(0);
+    const data = []; for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+    for (let p = 0; data.length < DATA_CW; p ^= 1) data.push(p ? 0x11 : 0xec);
+    const all = data.concat(rsRem(data, rsDivisor(EC_CW)));
+    // function patterns
+    const m = [...Array(N)].map(() => new Array(N).fill(false)), fn = [...Array(N)].map(() => new Array(N).fill(false));
+    const set = (x, y, v) => { m[y][x] = v; fn[y][x] = true; };
+    for (let i = 0; i < N; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    for (const [cx, cy] of [[3, 3], [N - 4, 3], [3, N - 4]])
+      for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+        const x = cx + dx, y = cy + dy, d = Math.max(Math.abs(dx), Math.abs(dy));
+        if (x >= 0 && x < N && y >= 0 && y < N) set(x, y, d !== 2 && d !== 4);
+      }
+    const fmt = mask => {
+      const d = (0 << 3) | mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+      const b = ((d << 10) | r) ^ 0x5412, bit = i => ((b >>> i) & 1) === 1;
+      for (let i = 0; i <= 5; i++) set(8, i, bit(i));
+      set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+      for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+      for (let i = 0; i < 8; i++) set(N - 1 - i, 8, bit(i));
+      for (let i = 8; i < 15; i++) set(8, N - 15 + i, bit(i));
+      set(8, N - 8, true);
+    };
+    fmt(0);
+    // data
+    let k = 0;
+    for (let right = N - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let v = 0; v < N; v++) for (let j = 0; j < 2; j++) {
+        const x = right - j, up = ((right + 1) & 2) === 0, y = up ? N - 1 - v : v;
+        if (!fn[y][x] && k < all.length * 8) { m[y][x] = ((all[k >>> 3] >>> (7 - (k & 7))) & 1) === 1; k++; }
+      }
+    }
+    const masks = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, (x, y) => x % 3 === 0, (x, y) => (x + y) % 3 === 0,
+      (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => (x * y) % 2 + (x * y) % 3 === 0,
+      (x, y) => ((x * y) % 2 + (x * y) % 3) % 2 === 0, (x, y) => ((x + y) % 2 + (x * y) % 3) % 2 === 0];
+    const apply = mk => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!fn[y][x] && masks[mk](x, y)) m[y][x] = !m[y][x]; };
+    const penalty = () => {
+      let p = 0, dark = 0;
+      for (let a = 0; a < 2; a++) for (let i = 0; i < N; i++) { let run = 1; for (let j = 1; j <= N; j++) { const c = j < N && (a ? m[j][i] : m[i][j]) === (a ? m[j - 1][i] : m[i][j - 1]); if (c) run++; else { if (run >= 5) p += run - 2; run = 1; } } }
+      for (let y = 0; y < N - 1; y++) for (let x = 0; x < N - 1; x++) { const c = m[y][x]; if (c === m[y][x + 1] && c === m[y + 1][x] && c === m[y + 1][x + 1]) p += 3; }
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (m[y][x]) dark++;
+      return p + Math.floor(Math.abs(dark * 20 - N * N * 10) / (N * N)) * 10;
+    };
+    let best = 0, bestP = Infinity;
+    for (let mk = 0; mk < 8; mk++) { apply(mk); fmt(mk); const p = penalty(); if (p < bestP) { bestP = p; best = mk; } apply(mk); }
+    apply(best); fmt(best);
+    return m;
+  }
+  return { encode };
+})();
+</script>
+<script>
+{ // ---- AcuPath labels on Avery 5160 (3 x 10, 2 5/8" x 1"), with QR code of the case number ----
+  const q = s => document.querySelector(s);
+  const PER = 30, ROWS = 10, COLS = 3;
+  // Avery 5160 geometry (inches) on Letter paper
+  const A = { top: 0.5, left: 0.1875, w: 2.625, h: 1, px: 2.75, py: 1 };
+  // Filled down each column, like the existing requisition label sheets: 1-10 in column 1, 11-20 in column 2...
+  const pos = i => ({ row: i % ROWS, col: Math.floor(i / ROWS) });
+  const where = i => { const p = pos(i % PER); return `row ${p.row + 1}, column ${p.col + 1}`; };
+  const yy = String(new Date().getFullYear()).slice(-2);
+  q('#aPrefix').value = `OP${yy}-`;
+  const LOGO = 'data:image/jpeg;base64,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';
+  const LOGO_W = 268, LOGO_H = 73;
+  const ACCOUNT = 'Account #6596-8809', LAB = 'Acupath Laboratories, INC';
+
+  let next = 0, start = 0, store = null, bad = [];
+  const LS = 'opl-avery5160-next';
+  const loadLocal = () => { try { const v = +localStorage.getItem(LS); return v >= 0 && v < PER ? v : 0; } catch (e) { return 0; } };
+  const saveLocal = v => { try { localStorage.setItem(LS, String(v)); } catch (e) {} };
+  next = start = loadLocal();
+  (async () => {
+    try {
+      const db = window.claude && window.claude.use ? await window.claude.use('db') : null;
+      if (!db) return;
+      store = db.doc('sheets/avery5160');
+      const snap = await store.get();
+      const d = snap && (typeof snap.data === 'function' ? snap.data() : snap);
+      const v = d && d.next;
+      if (Number.isInteger(v) && v >= 0 && v < PER) { if (start === next) start = v; next = v; saveLocal(v); render(); }
+    } catch (e) { store = null; }
+  })();
+  async function saveNext(v) {
+    next = start = v; saveLocal(v);
+    if (store) { try { await store.set({ next: v, updated: new Date().toISOString() }); } catch (e) {} }
+  }
+
+  // ---- what to print ----
+  function toLabel(t) {
+    t = String(t).trim().replace(/(\d),(\d{3})(?!\d)/g, '$1$2');
+    let m = t.match(/^OP\s*(\d{2})\s*-\s*(\d{1,6})$/i);
+    if (m) return `OP${m[1]}-${+m[2]}`;
+    m = t.match(/^(\d{1,6})$/);
+    if (m) return (q('#aPrefix').value || '') + +m[1];
+    return null;
+  }
+  const qrText = label => (label.match(/(\d+)\s*$/) || [, ''])[1];
+  function entries() {
+    const range = q('input[name=aMode]:checked').value === 'range';
+    const text = q(range ? '#aRange' : '#aList').value;
+    const copies = range ? Math.max(1, Math.min(20, parseInt(q('#aCopies').value, 10) || 1)) : 1;
+    const out = []; bad = [];
+    for (let tok of text.split(/[,;\n]+/)) {
+      tok = tok.trim(); if (!tok) continue;
+      const m = tok.match(/^(?:OP\s*(\d{2})\s*-\s*)?(\d{1,6})\s*(?:-|–|to)\s*(?:OP\s*(\d{2})\s*-\s*)?(\d{1,6})$/i);
+      if (m) {
+        const yr = m[1] || m[3], a = +m[2], b = +m[4];
+        if (b < a || b - a > 3000) { bad.push(tok); continue; }
+        for (let n = a; n <= b && out.length < 3000; n++) for (let c = 0; c < copies; c++) out.push(toLabel(yr ? `OP${yr}-${n}` : String(n)));
+      } else { const l = toLabel(tok); if (l) for (let c = 0; c < copies; c++) out.push(l); else bad.push(tok); }
+    }
+    return out.slice(0, 3000);
+  }
+
+  // ---- one label as HTML (used for both the preview and the printout) ----
+  const HB = { '0': 556, '1': 556, '2': 556, '3': 556, '4': 556, '5': 556, '6': 556, '7': 556, '8': 556, '9': 556, 'O': 778, 'P': 667, '-': 333 };
+  const wid = (t, pt) => [...t].reduce((a, ch) => a + (HB[ch] || 611), 0) / 1000 * pt;
+  const L = { logoX: 0.09, logoY: 0.07, logoW: 0.9, qrX: 0.17, qrY: 0.36, qr: 0.56, textX: 1.12, opY: 0.13, opMax: 19, l1Y: 0.56, l1Pt: 7.5, l2Y: 0.72, l2Pt: 8.5 };
+  const opPt = label => Math.min(L.opMax, (A.w - L.textX - 0.08) * 72 / (wid(label, 1)));
+  function qrSVG(text) {
+    const m = QR.encode(text), n = m.length; let d = '';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (m[y][x]) { let e = x; while (e + 1 < n && m[y][e + 1]) e++; d += `M${x} ${y}h${e - x + 1}v1h-${e - x + 1}z`; x = e; }
+    return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" style="position:absolute;left:${L.qrX}in;top:${L.qrY}in;width:${L.qr}in;height:${L.qr}in"><path d="${d}" fill="#000"/></svg>`;
+  }
+  function labelHTML(label, i) {
+    const p = pos(i), x = A.left + p.col * A.px, y = A.top + p.row * A.py;
+    return `<div class="al" style="left:${x}in;top:${y}in">` +
+      `<img src="${LOGO}" alt="" style="left:${L.logoX}in;top:${L.logoY}in;width:${L.logoW}in">` + qrSVG(qrText(label)) +
+      `<span class="op" style="left:${L.textX}in;top:${L.opY}in;font-size:${opPt(label).toFixed(2)}pt">${label}</span>` +
+      `<span style="left:${L.textX}in;top:${L.l1Y}in;font-size:${L.l1Pt}pt">${LAB}</span>` +
+      `<span style="left:${L.textX}in;top:${L.l2Y}in;font-size:${L.l2Pt}pt">${ACCOUNT}</span></div>`;
+  }
+  function plan() {
+    const list = entries(), n = list.length, end = start + n;
+    const slots = new Array(Math.ceil(end / PER) * PER).fill(null);
+    list.forEach((l, k) => { slots[start + k] = l; });
+    return { list, n, end, slots, first: list[0], last: list[n - 1] };
+  }
+  function sheetsHTML(P, preview) {
+    let h = '';
+    for (let pg = 0; pg < P.slots.length / PER; pg++) {
+      let inner = '';
+      for (let i = 0; i < PER; i++) {
+        const k = pg * PER + i, t = P.slots[k];
+        if (t) inner += labelHTML(t, i);
+        else if (preview) { const p = pos(i); inner += `<div class="al ${k < start ? 'aused' : 'afree'}" style="left:${A.left + p.col * A.px}in;top:${A.top + p.row * A.py}in"></div>`; }
+      }
+      h += preview ? `<div class="apg"><span class="cap">${P.slots.length / PER > 1 ? `Sheet ${pg + 1} of ${P.slots.length / PER}` : 'Label sheet'}</span><div class="asheet">${inner}</div></div>` : `<div class="asheet">${inner}</div>`;
+    }
+    return h;
+  }
+
+  // ---- picture of the sheet + start position ----
+  function render() {
+    const list = entries(), n = list.length;
+    q('#aInfo').textContent = (n ? `${n} label${n === 1 ? '' : 's'}: ${list.slice(0, 3).join(', ')}${n > 3 ? ' … ' + list[n - 1] : ''}` : '') +
+      (bad.length ? `${n ? '. ' : ''}Not understood, left out: ${bad.slice(0, 5).map(x => '"' + x.slice(0, 20) + '"').join(', ')}` : '');
+    const end = start + n;
+    q('#aNextInfo').textContent = `Next free label on the sheet in use: ${where(next)}.` + (start !== next ? ` This print will start at ${where(start)} instead.` : '') +
+      (n && end > PER ? ` This print continues onto ${Math.ceil(end / PER) - 1} more sheet${Math.ceil(end / PER) - 1 === 1 ? '' : 's'}.` : '');
+    let h = '<span></span>';
+    for (let c = 1; c <= COLS; c++) h += `<span class="ax">${c}</span>`;
+    for (let r = 0; r < ROWS; r++) {
+      h += `<span class="ax">${r + 1}</span>`;
+      for (let c = 0; c < COLS; c++) {
+        const i = c * ROWS + r; let cls = 'acell';
+        if (i < start) cls += ' used'; else if (i < end) cls += ' lab';
+        if (i === start) cls += ' start';
+        const t = i >= start && i < end ? list[i - start] : '';
+        h += `<button type="button" class="${cls}" data-i="${i}" title="Row ${r + 1}, column ${c + 1}">${t}</button>`;
+      }
+    }
+    q('#aGrid').innerHTML = h;
+    q('#aGo').disabled = !n;
+    q('#aConfirm').hidden = true;
+  }
+  window.__acuRender = render;
+  q('#aGrid').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; start = +b.dataset.i; render(); });
+  q('#aNewSheet').addEventListener('click', e => { e.preventDefault(); start = 0; render(); });
+  function aMode() { const r = q('input[name=aMode]:checked').value === 'range'; q('#aBoxList').classList.toggle('off', r); q('#aBoxRange').classList.toggle('off', !r); render(); }
+  document.querySelectorAll('input[name=aMode]').forEach(r => r.addEventListener('change', aMode));
+  ['#aList', '#aRange', '#aCopies', '#aPrefix'].forEach(id => q(id).addEventListener('input', render));
+  q('#aList').addEventListener('focus', () => { q('input[name=aMode][value=list]').checked = true; aMode(); });
+  ['#aRange', '#aCopies'].forEach(id => q(id).addEventListener('focus', () => { q('input[name=aMode][value=range]').checked = true; aMode(); }));
+  const clearInput = () => { q('#aList').value = ''; q('#aRange').value = ''; q('#aCopies').value = 1; };
+
+  // ---- confirm + preview ----
+  q('#aGo').addEventListener('click', () => {
+    const P = plan(); if (!P.n) return;
+    const sheets = P.slots.length / PER, t = q('#aConfirmText'); t.innerHTML = '';
+    const b = s => { const e = document.createElement('b'); e.textContent = s; return e; };
+    t.append('Start at ', b(where(start)), ` of the label sheet. ${P.n} label${P.n === 1 ? '' : 's'} (${P.first}${P.n > 1 ? ' to ' + P.last : ''}), ending at `, b(where(P.end - 1)),
+      sheets > 1 ? ` on sheet ${sheets}.` : '.', ' Next time will start at ', b(P.end % PER === 0 ? 'row 1, column 1 of a new sheet' : where(P.end)),
+      '. Labels fill down each column. Check the preview below against the sheet in your printer.');
+    q('#aPreview').innerHTML = sheetsHTML(P, true);
+    q('#aConfirm').hidden = false; q('#aMsg').textContent = '';
+  });
+  q('#aNo').addEventListener('click', () => { q('#aConfirm').hidden = true; q('#aGrid').scrollIntoView({ block: 'center', behavior: 'smooth' }); });
+  async function done(P, how) {
+    q('#aConfirm').hidden = true;
+    await saveNext(P.end % PER);
+    q('#aMsg').textContent = `${how} Next time starts at ${P.end % PER === 0 ? 'row 1, column 1 of a new sheet' : where(P.end)}.`;
+    clearInput(); render();
+  }
+
+  // ---- PDF (exact positions; logo as JPEG, QR as filled squares) ----
+  function makePDF(slots) {
+    const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+    const push = x => { const u = typeof x === 'string' ? enc.encode(x) : x; parts.push(u); len += u.length; };
+    const logo = Uint8Array.from(atob(LOGO.split(',')[1]), c => c.charCodeAt(0));
+    const objs = []; const add = o => { objs.push(o); return objs.length; };
+    const cat = add(null), pages = add(null);
+    const fB = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+    const fR = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+    const img = add({ head: `<< /Type /XObject /Subtype /Image /Width ${LOGO_W} /Height ${LOGO_H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${logo.length} >>\nstream\n`, bytes: logo });
+    const kids = [], I = v => (v * 72).toFixed(2), Y = v => (792 - v * 72).toFixed(2);
+    for (let pg = 0; pg < slots.length / PER; pg++) {
+      let ops = '';
+      for (let i = 0; i < PER; i++) {
+        const t = slots[pg * PER + i]; if (!t) continue;
+        const p = pos(i), x0 = A.left + p.col * A.px, y0 = A.top + p.row * A.py;
+        const lh = L.logoW * LOGO_H / LOGO_W;
+        ops += `q ${I(L.logoW)} 0 0 ${I(lh)} ${I(x0 + L.logoX)} ${Y(y0 + L.logoY + lh)} cm /Im1 Do Q\n`;
+        const m = QR.encode(qrText(t)), n = m.length, s = L.qr / n;
+        for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (m[y][x]) { let e = x; while (e + 1 < n && m[y][e + 1]) e++;
+          ops += `${I(x0 + L.qrX + x * s)} ${Y(y0 + L.qrY + (y + 1) * s)} ${I((e - x + 1) * s)} ${I(s)} re\n`; x = e; }
+        ops += 'f\n';
+        const op = opPt(t), base = (top, pt) => Y(y0 + top + 0.846 * pt / 72);
+        ops += `BT /F1 ${op.toFixed(2)} Tf ${I(x0 + L.textX)} ${base(L.opY, op)} Td (${t}) Tj ET\n`;
+        ops += `BT /F2 ${L.l1Pt} Tf ${I(x0 + L.textX)} ${base(L.l1Y, L.l1Pt)} Td (${LAB}) Tj ET\n`;
+        ops += `BT /F2 ${L.l2Pt} Tf ${I(x0 + L.textX)} ${base(L.l2Y, L.l2Pt)} Td (${ACCOUNT}) Tj ET\n`;
+      }
+      const c = add(`<< /Length ${enc.encode(ops).length} >>\nstream\n${ops}endstream`);
+      kids.push(add(`<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 ${fB} 0 R /F2 ${fR} 0 R >> /XObject << /Im1 ${img} 0 R >> >> /Contents ${c} 0 R >>`));
+    }
+    objs[cat - 1] = `<< /Type /Catalog /Pages ${pages} 0 R /ViewerPreferences << /PrintScaling /None >> >>`;
+    objs[pages - 1] = `<< /Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`;
+    push('%PDF-1.4\n');
+    objs.forEach((o, i) => { offs.push(len); push(`${i + 1} 0 obj\n`); if (typeof o === 'string') push(o); else { push(o.head); push(o.bytes); push('\nendstream'); } push('\nendobj\n'); });
+    const x = len;
+    push(`xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join(''));
+    push(`trailer\n<< /Size ${objs.length + 1} /Root ${cat} 0 R >>\nstartxref\n${x}\n%%EOF`);
+    return new Blob(parts, { type: 'application/pdf' });
+  }
+  window.__acuPDF = makePDF; // used by tests only
+  q('#aPdf').addEventListener('click', async () => {
+    const P = plan(); if (!P.n) return;
+    const filename = `AcuPath_Labels_5160_${P.first}_to_${P.last}_start_R${pos(start).row + 1}C${pos(start).col + 1}.pdf`, blob = makePDF(P.slots);
+    let dl = null; try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) {}
+    try {
+      if (dl) await dl.save({ filename, data: blob });
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+      await done(P, `Created ${filename}: open it and print at Actual size / 100%.`);
+    } catch (err) { q('#aMsg').textContent = err && err.code === 'declined' ? 'Download cancelled; the start position was not changed.' : 'Could not save the file: ' + ((err && (err.message || err.code)) || err); }
+  });
+
+  // ---- direct print: installed desktop app, or the plain website ----
+  let desk = null;
+  q('#aPrint').addEventListener('click', async () => {
+    const P = plan(); if (!P.n) return;
+    q('#printArea').innerHTML = sheetsHTML(P, false);
+    await Promise.all([...q('#printArea').querySelectorAll('img')].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
+    if (desk && desk.window && desk.window.print) {
+      let printed = false;
+      try { printed = await desk.window.print(); }
+      catch (err) { q('#aMsg').textContent = /EBUSY|ENOTSUP/.test(String(err && err.message)) ? 'Click inside the window once, then press Print again.' : 'Could not open the print dialog: ' + ((err && err.message) || err) + '. Use "PDF to print" instead.'; return; }
+      if (!printed) { q('#aMsg').textContent = 'Printing was cancelled; the start position was not changed.'; return; }
+      return done(P, `Sent ${P.n} labels to the printer.`);
+    }
+    window.print();
+    const m = q('#aMsg'); m.textContent = 'Did the labels print correctly? ';
+    const yes = document.createElement('button'), no = document.createElement('button');
+    yes.textContent = 'Yes, save the next start position'; no.textContent = 'No, keep the start where it was'; no.className = 'btn2';
+    yes.style.cssText = no.style.cssText = 'grid-row:auto;padding:5px 10px;margin:4px 6px 0 0';
+    m.append(yes, no);
+    no.onclick = () => { m.textContent = 'The start position was not changed. You can press Print again.'; };
+    yes.onclick = () => done(P, 'Saved.');
+  });
+  (async () => {
+    const hint = 'Print opens the print dialog with just the label sheets. Choose the printer, set Scale to <b>100% / Actual size</b> (not "Fit to page"), Margins <b>None</b>, turn off Headers and footers, then Print.';
+    if (!window.claude) { q('#aPrint').hidden = false; q('#aPrintHint').innerHTML = hint; return; }
+    try {
+      desk = await window.claude.use('desktop');
+      if (desk && desk.window && desk.window.print) { q('#aPrint').hidden = false; q('#aPrintHint').innerHTML = hint; }
+    } catch (e) { desk = null; }
+  })();
   render();
 }
 </script>
