@@ -114,6 +114,7 @@
     <div class="mode">
       <label><input type="radio" name="aMode" value="list" checked> Single or list</label>
       <label><input type="radio" name="aMode" value="range"> Range</label>
+      <label><input type="radio" name="aMode" value="fill"> Fill sheets</label>
     </div>
     <div class="manbox" id="aBoxList">
       <label class="f" for="aList">OP numbers, separated by commas</label>
@@ -124,6 +125,14 @@
         <div><label class="f" for="aRange">Range</label><input id="aRange" type="text" autocomplete="off" spellcheck="false" placeholder="2525-2580"></div>
         <div><label class="f" for="aCopies">Labels of each</label><input id="aCopies" type="number" value="1" min="1" max="20" step="1"></div>
       </div>
+    </div>
+    <div class="manbox off" id="aBoxFill">
+      <div class="row">
+        <div><label class="f" for="aFrom">Start at number</label><input id="aFrom" type="text" autocomplete="off" spellcheck="false" placeholder="2525" style="width:120px"></div>
+        <div><label class="f" for="aSheets">Sheets</label><input id="aSheets" type="number" value="1" min="1" max="10" step="1" style="width:70px"></div>
+        <div><label class="f" for="aFillCopies">Labels of each</label><input id="aFillCopies" type="number" value="1" min="1" max="20" step="1" style="width:70px"></div>
+      </div>
+      <div class="hint">Numbers count up from the start number until every free label on that many sheets is used, starting from the start position below.</div>
     </div>
     <div class="row" style="margin-top:8px"><div><label class="f" for="aPrefix">Prefix for plain numbers</label><input id="aPrefix" type="text" style="width:100px"></div></div>
     <div id="aInfo" class="hint"></div>
@@ -178,11 +187,12 @@
 
   <div class="card panel" data-panel="manual" hidden>
     <h2>Round labels: single or range</h2>
-    <p class="hint" style="margin:0">Avery Presta 94503 stickers, same sheet and start position as the Scan sheet tab.</p>
+    <p class="hint" style="margin:0">Avery Presta 94503 stickers, filled <b>down each column</b> (the next number goes below, not to the right). This tab keeps its own start position, separate from the Scan sheet tab.</p>
     <div class="step">1. Which stickers</div>
     <div class="mode">
       <label><input type="radio" name="manMode" value="list" checked> Single or list</label>
       <label><input type="radio" name="manMode" value="range"> Range</label>
+      <label><input type="radio" name="manMode" value="fill"> Fill sheets</label>
     </div>
     <div class="manbox" id="boxList">
       <label class="f" for="manList">OP numbers, separated by commas</label>
@@ -195,6 +205,14 @@
         <div><label class="f" for="manCopies">Stickers of each</label><input id="manCopies" type="number" value="1" min="1" max="20" step="1"></div>
       </div>
       <div class="hint">For example <b>1-50</b> with <b>2</b> of each gives 1, 1, 2, 2, 3, 3 … 50, 50 (100 stickers).</div>
+    </div>
+    <div class="manbox off" id="boxFill">
+      <div class="row">
+        <div><label class="f" for="manFrom">Start at number</label><input id="manFrom" type="text" autocomplete="off" spellcheck="false" placeholder="2525" style="width:120px"></div>
+        <div><label class="f" for="manSheets">Sheets</label><input id="manSheets" type="number" value="1" min="1" max="10" step="1" style="width:70px"></div>
+        <div><label class="f" for="manFillCopies">Stickers of each</label><input id="manFillCopies" type="number" value="1" min="1" max="20" step="1" style="width:70px"></div>
+      </div>
+      <div class="hint">Numbers count up from the start number until every free sticker on that many sheets is used, starting from the start position below.</div>
     </div>
   </div>
 
@@ -427,7 +445,12 @@ refresh();
   const q = s => document.querySelector(s);
   const PER = 154, ACROSS = 11;
   const rc = i => ({ row: Math.floor(i / ACROSS) + 1, col: (i % ACROSS) + 1 });
-  const where = i => { const p = rc(i % PER); return `row ${p.row}, column ${p.col}`; };
+  const DOWN = 14;   // rows per sheet
+  // Scan sheet fills across each row; Single & range fills down each column.
+  // k = the sticker's place in printing order; phys(k) = its position on the sheet (row by row).
+  const phys = k => { if (mode !== 'manual') return k; const pg = Math.floor(k / PER), j = k % PER; return pg * PER + (j % DOWN) * ACROSS + Math.floor(j / DOWN); };
+  const seqOf = i => mode !== 'manual' ? i : (i % ACROSS) * DOWN + Math.floor(i / ACROSS);
+  const where = k => { const p = rc(phys(k % PER)); return `row ${p.row}, column ${p.col}`; };
   const yy = String(new Date().getFullYear()).slice(-2);
   q('#scanPrefix').value = `OP${yy}-`;
 
@@ -437,24 +460,42 @@ refresh();
   let start = 0;          // where this print starts
   let store = null;       // shared db doc for the remembered position
 
-  // ---- remembered position: shared db when available, else this browser ----
-  const LS = 'opl-round94503-next';
-  function loadLocal() { try { const v = +localStorage.getItem(LS); return v >= 0 && v < PER ? v : 0; } catch (e) { return 0; } }
-  function saveLocal(v) { try { localStorage.setItem(LS, String(v)); } catch (e) {} }
-  next = start = loadLocal();
+  // ---- remembered position, one per tab (Scan sheet and Single & range use separate label sheets) ----
+  // shared db when available, else this browser
+  const POS = {
+    scan: { LS: 'opl-round94503-next', doc: 'sheets/round94503', next: 0, start: 0, store: null },
+    manual: { LS: 'opl-round94503-manual-next', doc: 'sheets/round94503manual', next: 0, start: 0, store: null },
+  };
+  let posMode = 'scan';
+  function loadLocal(S) { try { const v = +localStorage.getItem(S.LS); return v >= 0 && v < PER ? v : 0; } catch (e) { return 0; } }
+  function saveLocal(S, v) { try { localStorage.setItem(S.LS, String(v)); } catch (e) {} }
+  for (const S of Object.values(POS)) S.next = S.start = loadLocal(S);
+  next = POS.scan.next; start = POS.scan.start;
+  function usePos(m) { // swap the active position when the tab changes
+    if (m === posMode) return;
+    Object.assign(POS[posMode], { next, start, store }); posMode = m;
+    ({ next, start, store } = POS[m]);
+  }
   (async () => {
     try {
       const db = window.claude && window.claude.use ? await window.claude.use('db') : null;
       if (!db) return;
-      store = db.doc('sheets/round94503');
-      const snap = await store.get();
-      const d = snap && (typeof snap.data === 'function' ? snap.data() : snap);
-      const v = d && d.next;
-      if (Number.isInteger(v) && v >= 0 && v < PER) { if (start === next) start = v; next = v; saveLocal(v); render(); }
+      for (const [m, S] of Object.entries(POS)) {
+        const st = db.doc(S.doc); if (m === posMode) store = st; else S.store = st;
+        const snap = await st.get();
+        const d = snap && (typeof snap.data === 'function' ? snap.data() : snap);
+        const v = d && d.next;
+        if (Number.isInteger(v) && v >= 0 && v < PER) {
+          if (m === posMode) { if (start === next) start = v; next = v; }
+          else { if (S.start === S.next) S.start = v; S.next = v; }
+          saveLocal(S, v);
+        }
+      }
+      render();
     } catch (e) { store = null; }
   })();
   async function saveNext(v) {
-    next = start = v; saveLocal(v);
+    next = start = v; saveLocal(POS[posMode], v);
     if (store) { try { await store.set({ next: v, updated: new Date().toISOString() }); } catch (e) {} }
   }
 
@@ -471,7 +512,19 @@ refresh();
   let mode = 'scan';        // which tab feeds the round stickers: 'scan' or 'manual'
   const MAXN = 3000;
   function manualEntries() {
-    const range = q('input[name=manMode]:checked').value === 'range';
+    const md = q('input[name=manMode]:checked').value;
+    if (md === 'fill') {
+      manualBad = [];
+      const t = q('#manFrom').value.trim(), sheets = Math.max(1, Math.min(10, parseInt(q('#manSheets').value, 10) || 1));
+      const copies = Math.max(1, Math.min(20, parseInt(q('#manFillCopies').value, 10) || 1));
+      const m = t.match(/^(?:OP\s*(\d{2})\s*-\s*)?(\d{1,6})$/i);
+      if (!t) return [];
+      if (!m) { manualBad = [t]; return []; }
+      const room = sheets * PER - start, out = [];
+      for (let n = +m[2]; out.length < room; n++) for (let c = 0; c < copies && out.length < room; c++) out.push(m[1] ? `OP${m[1]}-${n}` : String(n));
+      return out.map(x => ({ raw: x, label: toLabel(x) }));
+    }
+    const range = md === 'range';
     const text = q(range ? '#manRange' : '#manList').value;
     const copies = range ? Math.max(1, Math.min(20, parseInt(q('#manCopies').value, 10) || 1)) : 1;
     const out = [], bad = [];
@@ -518,23 +571,24 @@ refresh();
   function showTab(t) {
     document.querySelectorAll('.tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
     document.querySelectorAll('.panel').forEach(p => { p.hidden = !p.dataset.panel.split(' ').includes(t); });
-    if (t === 'scan' || t === 'manual') { mode = t; render(); }
+    if (t === 'scan' || t === 'manual') { mode = t; usePos(t); render(); }
     if (t === 'acupath' && window.__acuRender) window.__acuRender();
     try { localStorage.setItem('opl-tab', t); } catch (e) {}
   }
   document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
   function manualMode() {
-    const range = q('input[name=manMode]:checked').value === 'range';
-    q('#boxList').classList.toggle('off', range); q('#boxRange').classList.toggle('off', !range);
+    const md = q('input[name=manMode]:checked').value;
+    q('#boxList').classList.toggle('off', md !== 'list'); q('#boxRange').classList.toggle('off', md !== 'range'); q('#boxFill').classList.toggle('off', md !== 'fill');
     render();
   }
   document.querySelectorAll('input[name=manMode]').forEach(r => r.addEventListener('change', manualMode));
-  ['#manList', '#manRange', '#manCopies'].forEach(id => q(id).addEventListener('input', render));
+  ['#manList', '#manRange', '#manCopies', '#manFrom', '#manSheets', '#manFillCopies'].forEach(id => q(id).addEventListener('input', render));
+  ['#manFrom', '#manSheets', '#manFillCopies'].forEach(id => q(id).addEventListener('focus', () => { q('input[name=manMode][value=fill]').checked = true; manualMode(); }));
   q('#manList').addEventListener('focus', () => { q('input[name=manMode][value=list]').checked = true; manualMode(); });
   q('#manRange').addEventListener('focus', () => { q('input[name=manMode][value=range]').checked = true; manualMode(); });
   q('#manCopies').addEventListener('focus', () => { q('input[name=manMode][value=range]').checked = true; manualMode(); });
   function clearInput() {
-    if (mode === 'manual') { q('#manList').value = ''; q('#manRange').value = ''; q('#manCopies').value = 1; }
+    if (mode === 'manual') { q('#manList').value = ''; q('#manRange').value = ''; q('#manCopies').value = 1; q('#manFrom').value = ''; q('#manSheets').value = 1; q('#manFillCopies').value = 1; }
     else { rows = []; wbRows = null; q('#scanPaste').value = ''; q('#colWrap').hidden = true; }
   }
   setTimeout(() => { let t = 'scan'; try { t = localStorage.getItem('opl-tab') || 'scan'; } catch (e) {} showTab(['scan', 'manual', 'acupath'].includes(t) ? t : 'scan'); }, 0);
@@ -604,9 +658,10 @@ refresh();
     for (let i = 0; i < PER; i++) {
       if (i % ACROSS === 0) h += `<span class="ax">${rc(i).row}</span>`;
       let cls = 'dot';
-      if (i < start) cls += ' used';
-      else if (i < end) cls += list[i - start].label ? ' lab' : ' blank';
-      if (i === start) cls += ' start';
+      const k = seqOf(i);
+      if (k < start) cls += ' used';
+      else if (k < end) cls += list[k - start].label ? ' lab' : ' blank';
+      if (k === start) cls += ' start';
       const p = rc(i);
       h += `<button type="button" class="${cls}" data-i="${i}" aria-label="Row ${p.row}, column ${p.col}" title="Row ${p.row}, column ${p.col}"></button>`;
     }
@@ -614,7 +669,7 @@ refresh();
     q('#scanGo').disabled = !labels;
     q('#confirm').hidden = true;
   }
-  q('#grid').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; start = +b.dataset.i; render(); });
+  q('#grid').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; start = seqOf(+b.dataset.i); render(); });
   q('#newSheet').addEventListener('click', e => { e.preventDefault(); start = 0; render(); });
 
   // ---- create: confirm first, then build ----
@@ -622,7 +677,7 @@ refresh();
   function plan() {
     const list = entries(), n = list.length, end = start + n;
     const slots = new Array(Math.ceil(end / PER) * PER).fill(null);
-    list.forEach((x, k) => { slots[start + k] = x.label || null; });
+    list.forEach((x, k) => { slots[phys(start + k)] = x.label || null; });
     const labs = list.filter(x => x.label);
     return { list, n, end, slots, labels: labs.length, first: labs[0] && labs[0].label, last: labs.length ? labs[labs.length - 1].label : '' };
   }
@@ -645,8 +700,8 @@ refresh();
         dot.style.top = ((G.top + r * G.py) / 11 * 100) + '%';
         const t = P.slots[k];
         if (t) { const m = t.match(/^(.*-)(\d+)$/); if (m) { dot.append(m[1], document.createElement('br'), m[2]); } else dot.textContent = t; }
-        else if (k < start) dot.className = 'u';
-        else if (k < P.end) dot.className = 'b';
+        else if (pg * PER + seqOf(i) < start) dot.className = 'u';
+        else if (pg * PER + seqOf(i) < P.end) dot.className = 'b';
         page.appendChild(dot);
       }
       box.appendChild(page);
@@ -701,7 +756,7 @@ refresh();
 
   async function deliver(kind) {
     const P = plan(); if (!P.n) return;
-    const pt = +q('#scanPt').value || 8.5, p = rc(start);
+    const pt = +q('#scanPt').value || 8.5, p = rc(phys(start));
     const base = `Round_Labels_94503_${P.first}_to_${P.last}_start_R${p.row}C${p.col}`;
     const blob = kind === 'pdf' ? makePDF(P.slots, pt)
       : new Blob([LabelGen.buildRoundSlots(TPL, P.slots, { roundPt: pt }).bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
@@ -932,7 +987,19 @@ const QR = (() => {
   }
   const qrText = label => (label.match(/(\d+)\s*$/) || [, ''])[1];
   function entries() {
-    const range = q('input[name=aMode]:checked').value === 'range';
+    const md = q('input[name=aMode]:checked').value;
+    if (md === 'fill') {
+      bad = [];
+      const t = q('#aFrom').value.trim(), sheets = Math.max(1, Math.min(10, parseInt(q('#aSheets').value, 10) || 1));
+      const copies = Math.max(1, Math.min(20, parseInt(q('#aFillCopies').value, 10) || 1));
+      const m = t.match(/^(?:OP\s*(\d{2})\s*-\s*)?(\d{1,6})$/i);
+      if (!t) return [];
+      if (!m) { bad = [t]; return []; }
+      const room = sheets * PER - start, out = [];
+      for (let n = +m[2]; out.length < room; n++) for (let c = 0; c < copies && out.length < room; c++) out.push(toLabel(m[1] ? `OP${m[1]}-${n}` : String(n)));
+      return out;
+    }
+    const range = md === 'range';
     const text = q(range ? '#aRange' : '#aList').value;
     const copies = range ? Math.max(1, Math.min(20, parseInt(q('#aCopies').value, 10) || 1)) : 1;
     const out = []; bad = [];
@@ -1013,12 +1080,13 @@ const QR = (() => {
   window.__acuRender = render;
   q('#aGrid').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; start = +b.dataset.i; render(); });
   q('#aNewSheet').addEventListener('click', e => { e.preventDefault(); start = 0; render(); });
-  function aMode() { const r = q('input[name=aMode]:checked').value === 'range'; q('#aBoxList').classList.toggle('off', r); q('#aBoxRange').classList.toggle('off', !r); render(); }
+  function aMode() { const md = q('input[name=aMode]:checked').value; q('#aBoxList').classList.toggle('off', md !== 'list'); q('#aBoxRange').classList.toggle('off', md !== 'range'); q('#aBoxFill').classList.toggle('off', md !== 'fill'); render(); }
   document.querySelectorAll('input[name=aMode]').forEach(r => r.addEventListener('change', aMode));
-  ['#aList', '#aRange', '#aCopies', '#aPrefix'].forEach(id => q(id).addEventListener('input', render));
+  ['#aList', '#aRange', '#aCopies', '#aPrefix', '#aFrom', '#aSheets', '#aFillCopies'].forEach(id => q(id).addEventListener('input', render));
+  ['#aFrom', '#aSheets', '#aFillCopies'].forEach(id => q(id).addEventListener('focus', () => { q('input[name=aMode][value=fill]').checked = true; aMode(); }));
   q('#aList').addEventListener('focus', () => { q('input[name=aMode][value=list]').checked = true; aMode(); });
   ['#aRange', '#aCopies'].forEach(id => q(id).addEventListener('focus', () => { q('input[name=aMode][value=range]').checked = true; aMode(); }));
-  const clearInput = () => { q('#aList').value = ''; q('#aRange').value = ''; q('#aCopies').value = 1; };
+  const clearInput = () => { q('#aList').value = ''; q('#aRange').value = ''; q('#aCopies').value = 1; q('#aFrom').value = ''; q('#aSheets').value = 1; q('#aFillCopies').value = 1; };
 
   // ---- confirm + preview ----
   q('#aGo').addEventListener('click', () => {
