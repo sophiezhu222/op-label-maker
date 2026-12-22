@@ -110,7 +110,7 @@
 <body>
 <main>
   <h1>OP Label Maker</h1>
-  <p class="sub">Round OP stickers from the Scan sheet or typed numbers, and AcuPath labels.</p>
+  <p class="sub">Round OP stickers and AcuPath labels.</p>
 
   <div class="tabs" role="tablist">
     <button type="button" role="tab" data-tab="scan" aria-selected="true">Scan sheet</button>
@@ -120,7 +120,7 @@
 
   <div class="card panel" id="acu" data-panel="acupath" hidden>
     <h2>AcuPath labels (Avery 5160)</h2>
-    <p class="hint" style="margin:0">30 labels per sheet, 1" &times; 2&#8541;", filled down each column like your current sheets. Each label has the Acupath logo, the OP number, the lab name and account number, and a QR code holding just the case number (OP27-768 &rarr; 768).</p>
+    <p class="hint" style="margin:0">30 per sheet, filled down each column. QR code = case number (OP27-768 &rarr; 768).</p>
     <div class="step">1. Which labels</div>
     <div class="mode">
       <label><input type="radio" name="aMode" value="list" checked> Single or list</label>
@@ -143,16 +143,16 @@
         <div><label class="f" for="aSheets">Sheets</label><input id="aSheets" type="number" value="1" min="1" max="10" step="1" style="width:70px"></div>
         <div><label class="f" for="aFillCopies">Labels of each</label><input id="aFillCopies" type="number" value="1" min="1" max="20" step="1" style="width:70px"></div>
       </div>
-      <div class="hint">Numbers count up from the start number until every free label on that many sheets is used, starting from the start position below.</div>
+      <div class="hint">Counts up to fill every free label on that many sheets.</div>
     </div>
     <div class="row" style="margin-top:8px"><div><label class="f" for="aPrefix">Prefix for plain numbers</label><input id="aPrefix" type="text" style="width:100px"></div></div>
     <div id="aInfo" class="hint"></div>
 
-    <div class="step">2. Where to start on the label sheet</div>
+    <div class="step">2. Start position</div>
     <div id="aNextInfo"></div>
     <div class="agrid" id="aGrid" aria-label="Label sheet, 10 rows of 3 labels"></div>
     <div class="legend"><span style="--c:#c9ced9">already used</span><span style="--c:#1f3fa6">this print</span><span style="--c:#fff">free</span></div>
-    <div class="hint">Click any label to start there instead. <a href="#" id="aNewSheet">Start a fresh sheet (row 1, column 1)</a></div>
+    <div class="hint">Click a label to change the start. <a href="#" id="aNewSheet">Fresh sheet</a></div>
 
     <div class="step">3. Create</div>
     <div class="btns"><button id="aGo" style="grid-row:auto">Preview &amp; print…</button></div>
@@ -160,7 +160,7 @@
       <p id="aConfirmText"></p>
       <div id="aPreview"></div>
       <div class="btns"><button id="aPrint" style="grid-row:auto" hidden>Looks right: Print</button><button id="aPdf" style="grid-row:auto">Looks right: PDF to print</button><button id="aNo" class="btn2" style="grid-row:auto">Change start</button></div>
-      <div class="hint" id="aPrintHint">The PDF opens in your browser's PDF viewer: press Ctrl + P and print at <b>Actual size / 100%</b>, not "Fit to page".</div>
+      <div class="hint" id="aPrintHint">Print the PDF at <b>Actual size / 100%</b>.</div>
     </div>
     <div id="aMsg"></div>
   </div>
@@ -170,7 +170,7 @@
   <div class="card">
     <label class="f" for="nums">OP numbers</label>
     <input id="nums" type="text" value="2525-2580" autocomplete="off" spellcheck="false">
-    <div class="hint" id="info">A range like <b>2525-2580</b>, or several separated by commas: <b>2525-2540, 2550</b></div>
+    <div class="hint" id="info">e.g. <b>2525-2580</b> or <b>2525-2540, 2550</b></div>
     <div class="row" style="margin-top:14px">
       <div><label class="f" for="prefix">Prefix</label><input id="prefix" type="text" value="OP26-"><script>document.getElementById('prefix').value = 'OP' + String(new Date().getFullYear()).slice(-2) + '-';</script></div>
     </div>
@@ -180,25 +180,25 @@
     <div class="opt">
       <h3>Requisition labels: all-in-one</h3>
       <button data-kind="combined">Download</button>
-      <p>Acupath logo, lab name, Account # and the OP number on each label, in one print. 30 per sheet, numbered down each column. <span class="count" data-count="combined"></span></p>
+      <p>Logo, lab name, account # and OP number. 30 per sheet. <span class="count" data-count="combined"></span></p>
     </div>
     <div class="opt">
       <h3>Requisition numbers only</h3>
       <button data-kind="numbers">Download</button>
-      <p>Only the OP numbers, same layout as your Requisition_Labels file, for printing onto sheets that already have the Acupath labels. <span class="count" data-count="numbers"></span></p>
+      <p>OP numbers only, for pre-printed Acupath sheets. <span class="count" data-count="numbers"></span></p>
     </div>
     <div class="opt">
       <h3>Round labels (Avery Presta 94503)</h3>
       <button data-kind="round">Download</button>
-      <p>½" circles, 154 per sheet. Each OP number fills one row of 11, 14 numbers per sheet. <span class="count" data-count="round"></span>
-        Text size <input id="pt" type="number" value="6.5" min="4" max="10" step="0.5"> pt</p>
+      <p>One number per row of 11. <span class="count" data-count="round"></span>
+        <input id="pt" type="hidden" value="6.5"></p>
     </div>
   </div>
   </details>
 
   <div class="card panel" data-panel="manual" hidden>
     <h2>Round labels: single or range</h2>
-    <p class="hint" style="margin:0">Avery Presta 94503 stickers, filled <b>down each column</b> (the next number goes below, not to the right). This tab keeps its own start position, separate from the Scan sheet tab.</p>
+    <p class="hint" style="margin:0">Fills down each column. Has its own start position.</p>
     <div class="step">1. Which stickers</div>
     <div class="mode">
       <label><input type="radio" name="manMode" value="list" checked> Single or list</label>
@@ -208,14 +208,13 @@
     <div class="manbox" id="boxList">
       <label class="f" for="manList">OP numbers, separated by commas</label>
       <input id="manList" type="text" autocomplete="off" spellcheck="false">
-      <div class="hint">One sticker for each number, in the order typed. A number typed twice gets two stickers. OP27-12 style keeps its own year.</div>
     </div>
     <div class="manbox off" id="boxRange">
       <div class="row">
         <div><label class="f" for="manRange">Range</label><input id="manRange" type="text" autocomplete="off" spellcheck="false"></div>
         <div><label class="f" for="manCopies">Stickers of each</label><input id="manCopies" type="number" value="1" min="1" max="20" step="1"></div>
       </div>
-      <div class="hint">For example <b>1-50</b> with <b>2</b> of each gives 1, 1, 2, 2, 3, 3 … 50, 50 (100 stickers).</div>
+      <div class="hint"><b>1-50</b> &times; 2 &rarr; 1, 1, 2, 2 … 50, 50</div>
     </div>
     <div class="manbox off" id="boxFill">
       <div class="row">
@@ -223,15 +222,15 @@
         <div><label class="f" for="manSheets">Sheets</label><input id="manSheets" type="number" value="1" min="1" max="10" step="1" style="width:70px"></div>
         <div><label class="f" for="manFillCopies">Stickers of each</label><input id="manFillCopies" type="number" value="1" min="1" max="20" step="1" style="width:70px"></div>
       </div>
-      <div class="hint">Numbers count up from the start number until every free sticker on that many sheets is used, starting from the start position below.</div>
+      <div class="hint">Counts up to fill every free sticker on that many sheets.</div>
     </div>
   </div>
 
   <div class="card panel" id="scan" data-panel="scan">
     <h2>Round labels from the Scan sheet</h2>
-    <p class="hint" style="margin:0">One sticker per row of the Scan sheet, in order, filling the label sheet left to right, row by row. A blank row leaves a blank sticker. Nothing is made until you press <b>Preview &amp; print</b>, check the preview and confirm where to start.</p>
+    <p class="hint" style="margin:0">One sticker per row, left to right. A blank row leaves a blank sticker.</p>
 
-    <div class="step">1. Add the Scan sheet's OP numbers</div>
+    <div class="step">1. Paste the Scan sheet</div>
     <textarea id="scanPaste" spellcheck="false"></textarea>
     <div hidden><input id="scanFile" type="file" accept=".xlsx"><div id="colWrap"><select id="scanCol"></select></div></div>
   </div>
@@ -239,16 +238,16 @@
   <div class="card panel" id="roundOut" data-panel="scan manual">
     <div class="row">
       <div><label class="f" for="scanPrefix">Prefix for plain numbers</label><input id="scanPrefix" type="text"></div>
-      <div><label class="f" for="scanPt">Text size (pt)</label><input id="scanPt" type="number" value="8.5" min="5" max="11" step="0.5" style="width:80px"></div>
+      <input id="scanPt" type="hidden" value="8.5">
     </div>
     <div id="scanInfo" class="hint"></div>
     <div id="scanList"></div>
 
-    <div class="step">2. Where to start on the label sheet</div>
+    <div class="step">2. Start position</div>
     <div id="nextInfo"></div>
     <div class="sheet" id="grid" aria-label="Label sheet, 14 rows of 11 stickers"></div>
     <div class="legend"><span style="--c:#c9ced9">already used</span><span style="--c:#1f3fa6">this print</span><span style="--c:repeating-linear-gradient(45deg,#fff 0 3px,#9aa3b8 3px 4px)">blank (skipped row)</span><span style="--c:#fff">free</span></div>
-    <div class="hint">Click any sticker to start there instead (e.g. if the sheet in the printer doesn't match). <a href="#" id="newSheet">Start a fresh sheet (row 1, column 1)</a></div>
+    <div class="hint">Click a sticker to change the start. <a href="#" id="newSheet">Fresh sheet</a></div>
 
     <div class="step">3. Create</div>
     <div class="btns"><button id="scanGo" style="grid-row:auto">Preview & print…</button></div>
@@ -256,20 +255,20 @@
       <p id="confirmText"></p>
       <div id="preview"></div>
       <div class="btns"><button id="scanPrint" style="grid-row:auto" hidden>Looks right: Print</button><button id="scanPdf" style="grid-row:auto">Looks right: PDF to print</button><button id="scanOk" class="btn2" style="grid-row:auto">Word file instead</button><button id="scanNo" class="btn2" style="grid-row:auto">Change start</button></div>
-      <div class="hint" id="printHint">The PDF opens in your browser's PDF viewer: press Ctrl + P (Cmd + P on a Mac) and print at <b>Actual size / 100%</b>, not "Fit to page".</div>
-      <div class="hint" id="installHint" hidden>To print directly without a PDF, install this page as an app: <button id="installBtn" class="btn2" style="grid-row:auto;padding:5px 10px">Install as app</button></div>
+      <div class="hint" id="printHint">Print the PDF at <b>Actual size / 100%</b>.</div>
+      <div class="hint" id="installHint" hidden>To print directly: <button id="installBtn" class="btn2" style="grid-row:auto;padding:5px 10px">Install as app</button></div>
     </div>
     <div id="scanMsg"></div>
   </div>
 
   <div class="card panel" id="folderCard" data-panel="scan">
     <h2>4. Check the cases folder</h2>
-    <p class="hint" style="margin:0">After printing, see which OP numbers already have a file in the cases folder. Only the file names are used: no file is opened, and nothing leaves your browser.</p>
-    <div class="step">a. Copy this command and run it in PowerShell</div>
+    <p class="hint" style="margin:0">Which printed OP numbers already have a file. Uses file names only.</p>
+    <div class="step">a. Run in PowerShell</div>
     <div class="row"><div><label class="f" for="fPath">Folder</label><input id="fPath" type="text" spellcheck="false"></div></div>
     <div class="cmdrow"><input id="fCmd" type="text" readonly aria-label="PowerShell command"><button id="fCopy" type="button" style="grid-row:auto">Copy command</button></div>
-    <div class="hint" id="fCopyMsg">It copies the folder's file names to the clipboard.</div>
-    <div class="step">b. Paste the result here</div>
+    <div class="hint" id="fCopyMsg"></div>
+    <div class="step">b. Paste the result</div>
     <textarea id="fPaste" spellcheck="false"></textarea>
     <div id="fWhich" class="hint"></div>
     <div id="fResult"></div>
@@ -277,8 +276,7 @@
 
   <details class="card">
     <summary>Printing tips</summary>
-    <p>Print at <b>100% / Actual size</b> (not "Fit to page"). Test the first page on plain paper, hold it against a label sheet up to the light, and check the alignment before using label stock.
-    The round-label layout follows Avery's published 94503 measurements. If it's slightly off on your printer, tell Claude how far and in which direction.</p>
+    <p>Print at <b>100% / Actual size</b>. Test on plain paper against a label sheet first.</p>
   </details>
 </main>
 <div id="printArea" aria-hidden="true"></div>
@@ -616,8 +614,8 @@ refresh();
   q('#fPath').addEventListener('input', fCmd);
   q('#fCopy').addEventListener('click', async () => {
     const box = q('#fCmd');
-    try { await navigator.clipboard.writeText(box.value); q('#fCopyMsg').textContent = 'Copied. Paste it into PowerShell and press Enter, then paste the result below.'; }
-    catch (e) { box.focus(); box.select(); q('#fCopyMsg').textContent = 'Press Ctrl + C to copy the selected command.'; }
+    try { await navigator.clipboard.writeText(box.value); q('#fCopyMsg').textContent = 'Copied.'; }
+    catch (e) { box.focus(); box.select(); q('#fCopyMsg').textContent = 'Press Ctrl + C to copy.'; }
   });
   const opKey = t => { const m = String(t).match(/op\s*(\d{2})\s*-\s*0*(\d+)/i); return m ? `OP${m[1]}-${m[2]}` : null; };
   function folderRender() {
@@ -625,7 +623,7 @@ refresh();
     const cur = entries().filter(x => x.label).map(x => x.label);
     const useCur = cur.length > 0, labels = useCur ? cur : (lastPrinted ? lastPrinted.labels : []);
     const wh = q('#fWhich'), res = q('#fResult'); res.innerHTML = '';
-    if (!labels.length) { wh.textContent = 'Print stickers from the Scan sheet first (or paste the Scan sheet above), then paste the folder list.'; return; }
+    if (!labels.length) { wh.textContent = 'Print stickers first, then paste the folder list.'; return; }
     const nu = new Set(labels.map(opKey)).size;
     wh.textContent = useCur ? `Checking the ${nu} OP numbers pasted above.`
       : `Checking the ${nu} OP numbers from the last print (${new Date(lastPrinted.when).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}).`;
@@ -718,7 +716,7 @@ refresh();
       (odd.length ? ` (${odd.length} row${odd.length === 1 ? '' : 's'} not an OP number, left blank: ${odd.slice(0, 5).map(x => '"' + x.raw.slice(0, 20) + '"').join(', ')}${odd.length > 5 ? '…' : ''})` : '') : '';
     q('#scanList').textContent = labels ? 'First: ' + list.filter(x => x.label).slice(0, 3).map(x => x.label).join(', ') + (labels > 3 ? ' … last: ' + list.filter(x => x.label).slice(-1)[0].label : '') : '';
     const end = start + n;                       // index after the last sticker used
-    q('#nextInfo').textContent = `Next free sticker on the sheet in use: ${where(next)}.` + (start !== next ? ` This print will start at ${where(start)} instead.` : '') +
+    q('#nextInfo').textContent = `Next free: ${where(next)}.` + (start !== next ? ` Starting at ${where(start)} instead.` : '') +
       (n && end > PER ? ` This print continues onto ${Math.ceil(end / PER) - 1} more sheet${Math.ceil(end / PER) - 1 === 1 ? '' : 's'}.` : '');
     const g = q('#grid'); let h = '<span></span>';
     for (let c = 1; c <= ACROSS; c++) h += `<span class="ax">${c}</span>`;
@@ -815,7 +813,7 @@ refresh();
     const t = q('#confirmText'); t.innerHTML = '';
     const b = s => { const e = document.createElement('b'); e.textContent = s; return e; };
     t.append('Start at ', b(where(start)), ` of the label sheet. ${P.n} stickers (${P.labels} labels` + (P.n - P.labels ? `, ${P.n - P.labels} blank` : '') + `), ending at `,
-      b(where(P.end - 1)), sheets > 1 ? ` on sheet ${sheets}.` : '.', ' Next time will start at ', b(P.end % PER === 0 ? 'row 1, column 1 of a new sheet' : where(P.end)), '. Check the preview below against the sheet in your printer.');
+      b(where(P.end - 1)), sheets > 1 ? ` on sheet ${sheets}.` : '.', ' Next time will start at ', b(P.end % PER === 0 ? 'row 1, column 1 of a new sheet' : where(P.end)), '.');
     drawPreview(P);
     q('#confirm').hidden = false;
     q('#scanPdf').focus();
@@ -873,9 +871,9 @@ refresh();
     fillPrintArea(P, +q('#scanPt').value || 8.5);
     if (!desk) { // plain website: the browser's own print dialog
       window.print();
-      const m = q('#scanMsg'); m.textContent = 'Did the labels print correctly? ';
+      const m = q('#scanMsg'); m.textContent = 'Printed correctly? ';
       const yes = document.createElement('button'), no = document.createElement('button');
-      yes.textContent = 'Yes, save the next start position'; no.textContent = 'No, keep the start where it was'; no.className = 'btn2';
+      yes.textContent = 'Yes, save position'; no.textContent = 'No'; no.className = 'btn2';
       yes.style.cssText = no.style.cssText = 'grid-row:auto;padding:5px 10px;margin:4px 6px 0 0';
       m.append(yes, no);
       no.onclick = () => { m.textContent = 'The start position was not changed. You can press Print again.'; };
@@ -914,10 +912,10 @@ refresh();
       desk = window.claude && window.claude.use ? await window.claude.use('desktop') : null;
       if (!window.claude) { // GitHub Pages / plain website
         q('#scanPrint').hidden = false;
-        q('#printHint').innerHTML = 'Print opens your browser\'s print dialog with just the label sheets. Choose the label printer, set Scale to <b>100% / Default</b> (not "Fit to page"), Margins <b>None</b>, turn off Headers and footers, then Print.';
+        q('#printHint').innerHTML = 'Print dialog: Scale <b>100%</b>, Margins <b>None</b>, Headers and footers <b>off</b>.';
       } else if (desk && desk.window && desk.window.print) {
         q('#scanPrint').hidden = false;
-        q('#printHint').innerHTML = 'Print opens the Windows print dialog with just the label sheets. Choose the label printer, set Scale to <b>100% / Actual size</b> (no "Fit to page"), then Print.';
+        q('#printHint').innerHTML = 'Print dialog: Scale <b>100%</b>, Margins <b>None</b>, Headers and footers <b>off</b>.';
         desk.app && desk.app.dock && desk.app.dock.setIcon(drawIcon()).catch(() => {});
       } else if (desk && desk.install) {
         const st = await desk.install.state();
@@ -1127,7 +1125,7 @@ const QR = (() => {
     q('#aInfo').textContent = (n ? `${n} label${n === 1 ? '' : 's'}: ${list.slice(0, 3).join(', ')}${n > 3 ? ' … ' + list[n - 1] : ''}` : '') +
       (bad.length ? `${n ? '. ' : ''}Not understood, left out: ${bad.slice(0, 5).map(x => '"' + x.slice(0, 20) + '"').join(', ')}` : '');
     const end = start + n;
-    q('#aNextInfo').textContent = `Next free label on the sheet in use: ${where(next)}.` + (start !== next ? ` This print will start at ${where(start)} instead.` : '') +
+    q('#aNextInfo').textContent = `Next free: ${where(next)}.` + (start !== next ? ` Starting at ${where(start)} instead.` : '') +
       (n && end > PER ? ` This print continues onto ${Math.ceil(end / PER) - 1} more sheet${Math.ceil(end / PER) - 1 === 1 ? '' : 's'}.` : '');
     let h = '<span></span>';
     for (let c = 1; c <= COLS; c++) h += `<span class="ax">${c}</span>`;
@@ -1163,7 +1161,7 @@ const QR = (() => {
     const b = s => { const e = document.createElement('b'); e.textContent = s; return e; };
     t.append('Start at ', b(where(start)), ` of the label sheet. ${P.n} label${P.n === 1 ? '' : 's'} (${P.first}${P.n > 1 ? ' to ' + P.last : ''}), ending at `, b(where(P.end - 1)),
       sheets > 1 ? ` on sheet ${sheets}.` : '.', ' Next time will start at ', b(P.end % PER === 0 ? 'row 1, column 1 of a new sheet' : where(P.end)),
-      '. Labels fill down each column. Check the preview below against the sheet in your printer.');
+      '.');
     q('#aPreview').innerHTML = sheetsHTML(P, true);
     q('#aConfirm').hidden = false; q('#aMsg').textContent = '';
   });
@@ -1240,16 +1238,16 @@ const QR = (() => {
       return done(P, `Sent ${P.n} labels to the printer.`);
     }
     window.print();
-    const m = q('#aMsg'); m.textContent = 'Did the labels print correctly? ';
+    const m = q('#aMsg'); m.textContent = 'Printed correctly? ';
     const yes = document.createElement('button'), no = document.createElement('button');
-    yes.textContent = 'Yes, save the next start position'; no.textContent = 'No, keep the start where it was'; no.className = 'btn2';
+    yes.textContent = 'Yes, save position'; no.textContent = 'No'; no.className = 'btn2';
     yes.style.cssText = no.style.cssText = 'grid-row:auto;padding:5px 10px;margin:4px 6px 0 0';
     m.append(yes, no);
     no.onclick = () => { m.textContent = 'The start position was not changed. You can press Print again.'; };
     yes.onclick = () => done(P, 'Saved.');
   });
   (async () => {
-    const hint = 'Print opens the print dialog with just the label sheets. Choose the printer, set Scale to <b>100% / Actual size</b> (not "Fit to page"), Margins <b>None</b>, turn off Headers and footers, then Print.';
+    const hint = 'Print dialog: Scale <b>100%</b>, Margins <b>None</b>, Headers and footers <b>off</b>.';
     if (!window.claude) { q('#aPrint').hidden = false; q('#aPrintHint').innerHTML = hint; return; }
     try {
       desk = await window.claude.use('desktop');
